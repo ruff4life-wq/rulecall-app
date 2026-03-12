@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RuleCall — NFHS Voice Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0a0a0f;
+    --dark: #111118;
+    --card: #16161e;
+    --border: #2a2a38;
+    --accent: #e8f523;
+    --accent2: #23f5a8;
+    --red: #f52345;
+    --text: #e8e8f0;
+    --muted: #6b6b82;
+    --sport: #e8f523;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(232,245,35,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(232,245,35,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    padding: 28px 0 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 42px;
+    height: 42px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+
+  .logo-text {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--text);
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 8px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--accent2);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* Sport selector */
+  .sport-bar {
+    padding: 20px 0;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .sport-bar::-webkit-scrollbar { display: none; }
+
+  .sport-chip {
+    flex-shrink: 0;
+    padding: 8px 18px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .sport-chip:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+
+  .sport-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--black);
+    font-weight: 600;
+  }
+
+  /* Main voice area */
+  .voice-zone {
+    margin: 10px 0 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px 32px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .voice-zone::before {
+    content: '';
+    position: absolute;
+    top: -60px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    height: 200px;
+    background: radial-gradient(ellipse, rgba(232,245,35,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .voice-label {
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 24px;
+  }
+
+  .mic-button {
+    width: 90px;
+    height: 90px;
+    border-radius: 50%;
+    background: var(--black);
+    border: 2px solid var(--border);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .mic-button:hover {
+    border-color: var(--accent);
+    transform: scale(1.05);
+  }
+
+  .mic-button.listening {
+    border-color: var(--red);
+    background: rgba(245,35,69,0.1);
+    animation: mic-pulse 1s infinite;
+  }
+
+  @keyframes mic-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(245,35,69,0.4); }
+    50% { box-shadow: 0 0 0 20px rgba(245,35,69,0); }
+  }
+
+  .mic-svg {
+    width: 32px;
+    height: 32px;
+    fill: none;
+    stroke: var(--text);
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  .mic-button.listening .mic-svg { stroke: var(--red); }
+
+  .voice-hint {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  /* Waveform */
+  .waveform {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 36px;
+    margin-bottom: 20px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .waveform.active { opacity: 1; }
+
+  .wave-bar {
+    width: 3px;
+    background: var(--accent);
+    border-radius: 2px;
+    animation: wave 0.8s ease-in-out infinite;
+  }
+
+  .wave-bar:nth-child(1) { animation-delay: 0s; }
+  .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+  .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+  .wave-bar:nth-child(6) { animation-delay: 0.3s; }
+  .wave-bar:nth-child(7) { animation-delay: 0.2s; }
+  .wave-bar:nth-child(8) { animation-delay: 0.1s; }
+  .wave-bar:nth-child(9) { animation-delay: 0s; }
+
+  @keyframes wave {
+    0%, 100% { height: 4px; }
+    50% { height: 28px; }
+  }
+
+  /* Text query input */
+  .query-input-wrap {
+    position: relative;
+    margin-top: 8px;
+  }
+
+  .query-input {
+    width: 100%;
+    background: var(--black);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 52px 14px 18px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .query-input:focus { border-color: var(--accent); }
+  .query-input::placeholder { color: var(--muted); }
+
+  .query-submit {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: var(--accent);
+    border: none;
+    border-radius: 6px;
+    width: 34px;
+    height: 34px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.2s;
+  }
+
+  .query-submit:hover { opacity: 0.85; }
+
+  /* Suggestions */
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+    justify-content: center;
+  }
+
+  .suggestion {
+    background: var(--black);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .suggestion:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Result area */
+  .result-area {
+    margin-bottom: 30px;
+  }
+
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 14px;
+    animation: slide-in 0.3s ease;
+  }
+
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    background: rgba(232,245,35,0.03);
+  }
+
+  .result-source {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .source-icon {
+    width: 28px;
+    height: 28px;
+    background: var(--accent);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+  }
+
+  .source-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .source-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .source-loc {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .confidence {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: rgba(35,245,168,0.1);
+    color: var(--accent2);
+    border: 1px solid rgba(35,245,168,0.2);
+  }
+
+  .result-body {
+    padding: 20px;
+  }
+
+  .result-answer {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--text);
+    margin-bottom: 16px;
+  }
+
+  .result-answer strong {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .rule-citation {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--black);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    margin-top: 8px;
+  }
+
+  .rule-citation .dot { color: var(--accent); }
+
+  /* History */
+  .history-section {
+    margin-bottom: 30px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    background: var(--card);
+  }
+
+  .history-item:hover {
+    border-color: var(--accent);
+    transform: translateX(3px);
+  }
+
+  .history-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    background: var(--black);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+
+  .history-text {
+    flex: 1;
+  }
+
+  .history-q {
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .history-meta {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Bottom disclaimer */
+  .disclaimer {
+    text-align: center;
+    padding: 20px 0 40px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    border-top: 1px solid var(--border);
+  }
+
+  .disclaimer a { color: var(--accent); text-decoration: none; }
+
+  /* Loading dots */
+  .loading-dots {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .loading-dots.show { display: flex; }
+
+  .dot-anim {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: bounce 0.6s ease-in-out infinite;
+  }
+  .dot-anim:nth-child(2) { animation-delay: 0.1s; background: var(--accent2); }
+  .dot-anim:nth-child(3) { animation-delay: 0.2s; }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); opacity: 0.5; }
+    50% { transform: translateY(-8px); opacity: 1; }
+  }
+
+  /* Transcript display */
+  .transcript-display {
+    min-height: 28px;
+    font-size: 16px;
+    color: var(--text);
+    font-weight: 500;
+    padding: 0 8px;
+  }
+
+  .transcript-display.active { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🏆</div>
+      <div class="logo-text">RULE<span>CALL</span></div>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      NFHS 2024–25 Rulebook
+    </div>
+  </header>
+
+  <!-- Sport selector -->
+  <div class="sport-bar">
+    <div class="sport-chip active" onclick="selectSport(this, 'Football')">🏈 Football</div>
+    <div class="sport-chip" onclick="selectSport(this, 'Basketball')">🏀 Basketball</div>
+    <div class="sport-chip" onclick="selectSport(this, 'Baseball')">⚾ Baseball</div>
+    <div class="sport-chip" onclick="selectSport(this, 'Soccer')">⚽ Soccer</div>
+    <div class="sport-chip" onclick="selectSport(this, 'Wrestling')">🤼 Wrestling</div>
+    <div class="sport-chip" onclick="selectSport(this, 'Volleyball')">🏐 Volleyball</div>
+    <div class="sport-chip" onclick="selectSport(this, 'Track & Field')">🏃 Track & Field</div>
+    <div class="sport-chip" onclick="selectSport(this, 'Swimming')">🏊 Swimming</div>
+  </div>
+
+  <!-- Voice zone -->
+  <div class="voice-zone">
+    <div class="voice-label">Voice Search</div>
+    
+    <button class="mic-button" id="micBtn" onclick="toggleMic()">
+      <svg class="mic-svg" viewBox="0 0 24 24">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 10a7 7 0 0 0 14 0"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+        <line x1="8" y1="22" x2="16" y2="22"/>
+      </svg>
+    </button>
+
+    <div class="waveform" id="waveform">
+      <div class="wave-bar" style="height:4px"></div>
+      <div class="wave-bar" style="height:4px"></div>
+      <div class="wave-bar" style="height:4px"></div>
+      <div class="wave-bar" style="height:4px"></div>
+      <div class="wave-bar" style="height:4px"></div>
+      <div class="wave-bar" style="height:4px"></div>
+      <div class="wave-bar" style="height:4px"></div>
+      <div class="wave-bar" style="height:4px"></div>
+      <div class="wave-bar" style="height:4px"></div>
+    </div>
+
+    <div class="transcript-display" id="transcript">Tap the mic and ask a rule question...</div>
+    <div style="height:14px"></div>
+    <div class="voice-hint" id="voiceHint">or type your question below</div>
+
+    <div class="query-input-wrap">
+      <input class="query-input" id="queryInput" placeholder='e.g. "Can a receiver catch after going out of bounds?"' />
+      <button class="query-submit" onclick="handleSearch()">
+        <svg width="16" height="16" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" viewBox="0 0 24 24">
+          <line x1="5" y1="12" x2="19" y2="12"/>
+          <polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="suggestions" id="suggestions">
+      <div class="suggestion" onclick="fillQuery(this)">Is targeting a penalty?</div>
+      <div class="suggestion" onclick="fillQuery(this)">Overtime rules</div>
+      <div class="suggestion" onclick="fillQuery(this)">Pass interference</div>
+      <div class="suggestion" onclick="fillQuery(this)">Ineligible receiver</div>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-dots" id="loadingDots">
+    <div class="dot-anim"></div>
+    <div class="dot-anim"></div>
+    <div class="dot-anim"></div>
+  </div>
+
+  <!-- Result area -->
+  <div class="result-area" id="resultArea"></div>
+
+  <!-- History -->
+  <div class="history-section">
+    <div class="section-label">Recent Searches</div>
+    <div class="history-item" onclick="fillQuery({textContent:'Can a runner advance after a fair catch?'})">
+      <div class="history-icon">🏈</div>
+      <div class="history-text">
+        <div class="history-q">Can a runner advance after a fair catch?</div>
+        <div class="history-meta">Football · Rule 6-5 · 4 min ago</div>
+      </div>
+    </div>
+    <div class="history-item" onclick="fillQuery({textContent:'How many timeouts per half in football?'})">
+      <div class="history-icon">🏈</div>
+      <div class="history-text">
+        <div class="history-q">How many timeouts per half in football?</div>
+        <div class="history-meta">Football · Rule 3-5 · 12 min ago</div>
+      </div>
+    </div>
+    <div class="history-item" onclick="fillQuery({textContent:'Can a player wear a knee brace?'})">
+      <div class="history-icon">🏀</div>
+      <div class="history-text">
+        <div class="history-q">Can a player wear a knee brace?</div>
+        <div class="history-meta">Basketball · Rule 3-5 · 1 hr ago</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="disclaimer">
+    RuleCall uses AI to interpret NFHS rulebook content. Always verify critical calls with official publications.<br>
+    <a href="#">Import Rulebook PDF</a> · <a href="#">Settings</a> · <a href="#">About</a>
+  </div>
+
+</div>
+
+<script>
+  let currentSport = 'Football';
+  let isListening = false;
+  let recognition = null;
+
+  // Sport selector
+  function selectSport(el, sport) {
+    document.querySelectorAll('.sport-chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    currentSport = sport;
+    updateSuggestions(sport);
+  }
+
+  function updateSuggestions(sport) {
+    const map = {
+      Football: ['Is targeting a penalty?', 'Overtime rules', 'Pass interference', 'Ineligible receiver'],
+      Basketball: ['Backcourt violation', 'Charge vs block', 'Lane violation', 'Free throw rules'],
+      Baseball: ['Balk definition', 'Infield fly rule', 'Dropped third strike', 'Obstruction rule'],
+      Soccer: ['Offside explained', 'Handball rule', 'Free kick types', 'Red card offenses'],
+      Wrestling: ['Stalling rules', 'Pin criteria', 'Weight classes', 'Illegal holds'],
+      Volleyball: ['Libero rules', 'Back row attack', 'Rotation error', 'Lift call'],
+      'Track & Field': ['False start rule', 'Exchange zone', 'Hurdle DQ rules', 'Relay rules'],
+      Swimming: ['False start', 'Turn rules', 'Relay exchange', 'Stroke infractions'],
+    };
+    const sugs = map[sport] || [];
+    document.getElementById('suggestions').innerHTML = sugs.map(s =>
+      `<div class="suggestion" onclick="fillQuery(this)">${s}</div>`
+    ).join('');
+  }
+
+  function fillQuery(el) {
+    document.getElementById('queryInput').value = el.textContent;
+    handleSearch();
+  }
+
+  // Mic toggle
+  function toggleMic() {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      // Demo mode if no speech API
+      demoListening();
+      return;
+    }
+
+    if (isListening) {
+      stopListening();
+    } else {
+      startListening();
+    }
+  }
+
+  function startListening() {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+
+    recognition.onstart = () => {
+      isListening = true;
+      document.getElementById('micBtn').classList.add('listening');
+      document.getElementById('waveform').classList.add('active');
+      document.getElementById('transcript').textContent = 'Listening...';
+      document.getElementById('transcript').classList.add('active');
+      document.getElementById('voiceHint').textContent = 'Speak your rule question now';
+    };
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      let final = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) final += event.results[i][0].transcript;
+        else interim += event.results[i][0].transcript;
+      }
+      const display = final || interim;
+      document.getElementById('transcript').textContent = display;
+      document.getElementById('queryInput').value = display;
+      if (final) {
+        stopListening();
+        handleSearch();
+      }
+    };
+
+    recognition.onerror = () => stopListening();
+    recognition.onend = () => stopListening();
+    recognition.start();
+  }
+
+  function stopListening() {
+    isListening = false;
+    if (recognition) recognition.stop();
+    document.getElementById('micBtn').classList.remove('listening');
+    document.getElementById('waveform').classList.remove('active');
+    document.getElementById('transcript').classList.remove('active');
+    document.getElementById('voiceHint').textContent = 'or type your question below';
+  }
+
+  function demoListening() {
+    isListening = true;
+    document.getElementById('micBtn').classList.add('listening');
+    document.getElementById('waveform').classList.add('active');
+    document.getElementById('transcript').textContent = 'Listening...';
+    document.getElementById('transcript').classList.add('active');
+
+    const demos = [
+      'What is the penalty for a face mask foul?',
+      'Can you call timeout after a score?',
+      'How many players on the field?'
+    ];
+    const q = demos[Math.floor(Math.random() * demos.length)];
+
+    let i = 0;
+    const typ = setInterval(() => {
+      document.getElementById('transcript').textContent = q.slice(0, i++);
+      if (i > q.length) {
+        clearInterval(typ);
+        document.getElementById('queryInput').value = q;
+        setTimeout(() => {
+          stopListening();
+          handleSearch();
+        }, 400);
+      }
+    }, 40);
+  }
+
+  // Search handler — calls Claude AI
+  async function handleSearch() {
+    const q = document.getElementById('queryInput').value.trim();
+    if (!q) return;
+
+    document.getElementById('loadingDots').classList.add('show');
+    document.getElementById('resultArea').innerHTML = '';
+
+    // Build transcript for voice readback
+    document.getElementById('transcript').textContent = `"${q}"`;
+
+    try {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 1000,
+          system: `You are RuleCall, an expert NFHS (National Federation of State High School Associations) rules assistant. 
+The user is asking about ${currentSport} rules.
+Answer accurately based on NFHS rules. Be concise but complete. 
+Format your response as JSON with these fields:
+{
+  "answer": "clear plain-English explanation (2-4 sentences, highlight key terms with <strong> tags)",
+  "rule_citation": "e.g. NFHS Football Rule 9-2, Article 1",
+  "confidence": "high|medium|low",
+  "section": "rule book section name",
+  "penalty": "penalty if applicable, or null"
+}
+Return ONLY valid JSON, no markdown.`,
+          messages: [{ role: "user", content: q }]
+        })
+      });
+
+      const data = await response.json();
+      document.getElementById('loadingDots').classList.remove('show');
+
+      let parsed;
+      try {
+        const raw = data.content.map(b => b.text || '').join('');
+        parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+      } catch {
+        parsed = {
+          answer: data.content.map(b => b.text || '').join('') || 'Could not parse response.',
+          rule_citation: 'See NFHS Rulebook',
+          confidence: 'medium',
+          section: currentSport,
+          penalty: null
+        };
+      }
+
+      renderResult(q, parsed);
+
+      // Voice readback
+      if ('speechSynthesis' in window) {
+        const clean = parsed.answer.replace(/<[^>]+>/g, '');
+        const utt = new SpeechSynthesisUtterance(clean);
+        utt.rate = 0.95;
+        speechSynthesis.speak(utt);
+      }
+
+    } catch (err) {
+      document.getElementById('loadingDots').classList.remove('show');
+      renderError();
+    }
+  }
+
+  function renderResult(query, data) {
+    const confColor = data.confidence === 'high' ? '#23f5a8' : data.confidence === 'medium' ? '#e8f523' : '#f52345';
+    const html = `
+      <div class="result-card">
+        <div class="result-header">
+          <div class="result-source">
+            <div class="source-icon">📋</div>
+            <div class="source-meta">
+              <div class="source-title">NFHS ${currentSport} Rulebook</div>
+              <div class="source-loc">${data.section || currentSport}</div>
+            </div>
+          </div>
+          <div class="confidence" style="color:${confColor};border-color:${confColor}33;background:${confColor}11">
+            ${(data.confidence || 'medium').toUpperCase()} CONFIDENCE
+          </div>
+        </div>
+        <div class="result-body">
+          <div class="result-answer">${data.answer || 'No answer available.'}</div>
+          ${data.penalty ? `<div style="margin:10px 0;padding:10px 14px;background:rgba(245,35,69,0.07);border:1px solid rgba(245,35,69,0.2);border-radius:8px;font-size:13px;color:#f08090">⚑ <strong>Penalty:</strong> ${data.penalty}</div>` : ''}
+          <div class="rule-citation">
+            <span class="dot">◆</span>
+            ${data.rule_citation || 'See NFHS Rulebook'}
+            <span style="margin-left:auto;cursor:pointer;opacity:0.6" title="Read aloud" onclick="speakText('${(data.answer||'').replace(/'/g,'').replace(/<[^>]+>/g,'')}')">🔊</span>
+          </div>
+        </div>
+      </div>
+    `;
+    document.getElementById('resultArea').innerHTML = html;
+  }
+
+  function renderError() {
+    document.getElementById('resultArea').innerHTML = `
+      <div class="result-card">
+        <div class="result-body" style="text-align:center;padding:30px">
+          <div style="font-size:32px;margin-bottom:12px">⚠️</div>
+          <div style="color:var(--muted);font-size:14px">Could not reach the AI. Check your connection and try again.</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function speakText(text) {
+    if ('speechSynthesis' in window) {
+      speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(text);
+      utt.rate = 0.95;
+      speechSynthesis.speak(utt);
+    }
+  }
+
+  // Enter key support
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('queryInput').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleSearch();
+    });
+  });
+</script>
+</body>
+</html>
